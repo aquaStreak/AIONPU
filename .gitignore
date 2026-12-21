@@ -1,0 +1,25 @@
+# Gradle, Kotlin & build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Local IDE & signing files
+.acside/
+.idea/
+*.iml
+local.properties
+*.jks
+*.keystore
+.DS_Store
+
+# Model weights & QNN caches
+*.onnx
+*.data
+*.bin
+*.ctx*
