@@ -1,6 +1,7 @@
 package com.example.myempty.aionpu
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.system.Os
 import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
@@ -15,6 +16,8 @@ import java.nio.FloatBuffer
 import java.nio.IntBuffer
 import java.nio.LongBuffer
 import java.security.MessageDigest
+import kotlin.math.exp
+import kotlin.math.min
 
 class NpuRunner(context: Context) {
 
@@ -68,7 +71,6 @@ class NpuRunner(context: Context) {
             addConfigEntry("session.disable_cpu_ep_fallback", "0")
 
             if (!isCacheHit) {
-                // Compile and dump Hexagon v73 context binary only on a cache miss
                 addConfigEntry("ep.context_enable", "1")
                 addConfigEntry("ep.context_file_path", ctxFile.absolutePath)
             }
@@ -148,6 +150,102 @@ class NpuRunner(context: Context) {
             return "Benchmark ($runs runs): %.2f ms / inference".format(avgMs)
         } finally {
             inputs.values.forEach { it.close() }
+        }
+    }
+
+    fun classifyBitmap(bitmap: Bitmap, labels: List<String>, topK: Int = 3): String {
+        val activeSession = session ?: error("Load a model first.")
+        val inputEntry = activeSession.inputInfo.entries.first()
+        val inputName = inputEntry.key
+        val info = inputEntry.value.info as? TensorInfo
+            ?: error("Unsupported input type for $inputName")
+
+        require(info.type == OnnxJavaType.FLOAT && info.shape.size == 4) {
+            "Expected 4D FLOAT image input, got ${info.type} ${info.shape.contentToString()}"
+        }
+
+        val height = if (info.shape[2] > 0L) info.shape[2].toInt() else 224
+        val width = if (info.shape[3] > 0L) info.shape[3].toInt() else 224
+
+        val prepStartNs = System.nanoTime()
+
+        // 1. Centre-crop to square and scale to model input size
+        val cropSize = min(bitmap.width, bitmap.height)
+        val xOffset = (bitmap.width - cropSize) / 2
+        val yOffset = (bitmap.height - cropSize) / 2
+        val cropped = Bitmap.createBitmap(bitmap, xOffset, yOffset, cropSize, cropSize)
+        val resized = Bitmap.createScaledBitmap(cropped, width, height, true)
+        val argb = if (resized.config == Bitmap.Config.ARGB_8888) {
+            resized
+        } else {
+            resized.copy(Bitmap.Config.ARGB_8888, false)
+        }
+
+        // 2. Unpack ARGB pixels into planar NCHW FloatArray with ImageNet normalisation
+        val pixelCount = width * height
+        val pixels = IntArray(pixelCount)
+        argb.getPixels(pixels, 0, width, 0, 0, width, height)
+
+        if (argb !== resized && argb !== cropped && argb !== bitmap) argb.recycle()
+        if (resized !== cropped && resized !== bitmap) resized.recycle()
+        if (cropped !== bitmap) cropped.recycle()
+
+        val mean = floatArrayOf(0.485f, 0.456f, 0.406f)
+        val std = floatArrayOf(0.229f, 0.224f, 0.225f)
+        val floatData = FloatArray(3 * pixelCount)
+
+        for (i in 0 until pixelCount) {
+            val p = pixels[i]
+            val r = ((p shr 16) and 0xFF) / 255.0f
+            val g = ((p shr 8) and 0xFF) / 255.0f
+            val b = (p and 0xFF) / 255.0f
+
+            floatData[i] = (r - mean[0]) / std[0]
+            floatData[pixelCount + i] = (g - mean[1]) / std[1]
+            floatData[2 * pixelCount + i] = (b - mean[2]) / std[2]
+        }
+
+        val prepMs = (System.nanoTime() - prepStartNs) / 1_000_000.0
+        val shape = longArrayOf(1L, 3L, height.toLong(), width.toLong())
+
+        // 3. Run inference on Hexagon NPU and read output logits
+        val logits: FloatArray
+        val inferMs: Double
+
+        OnnxTensor.createTensor(env, FloatBuffer.wrap(floatData), shape).use { inputTensor ->
+            val inferStartNs = System.nanoTime()
+            activeSession.run(mapOf(inputName to inputTensor)).use { result ->
+                inferMs = (System.nanoTime() - inferStartNs) / 1_000_000.0
+                val outTensor = result[0] as OnnxTensor
+                val outBuf = outTensor.floatBuffer
+                logits = FloatArray(outBuf.remaining())
+                outBuf.get(logits)
+            }
+        }
+
+        // 4. Softmax and top-K lookup
+        val maxLogit = logits.maxOrNull() ?: 0f
+        var sumExp = 0.0
+        val probs = DoubleArray(logits.size)
+        for (i in logits.indices) {
+            val e = exp((logits[i] - maxLogit).toDouble())
+            probs[i] = e
+            sumExp += e
+        }
+        for (i in probs.indices) probs[i] /= sumExp
+
+        val topLines = probs.indices
+            .sortedByDescending { probs[it] }
+            .take(topK)
+            .mapIndexed { rank, idx ->
+                val name = labels.getOrElse(idx) { "Class #$idx" }
+                "  ${rank + 1}. $name (%.1f%%)".format(probs[idx] * 100.0)
+            }
+            .joinToString("\n")
+
+        return buildString {
+            appendLine("Classification (Preprocess: %.2f ms | NPU: %.2f ms)".format(prepMs, inferMs))
+            append(topLines)
         }
     }
 
