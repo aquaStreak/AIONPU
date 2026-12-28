@@ -23,10 +23,14 @@ android {
     }
 
     packaging {
-        jniLibs {
-            useLegacyPackaging = true
-        }
+    jniLibs {
+        useLegacyPackaging = true
+        pickFirsts += "**/libc++_shared.so"
+        keepDebugSymbols += "**/libggml-htp-*.so"
+        keepDebugSymbols += "**/libdit_engine.so"
     }
+}
+
 
     buildFeatures {
         viewBinding = true

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="aionpu_bg">#000000</color>
+    <color name="aionpu_surface">#101015</color>
+    <color name="aionpu_surface_alt">#181820</color>
+    <color name="aionpu_stroke">#262633</color>
+    <color name="aionpu_accent">#4FC3F7</color>
+    <color name="aionpu_accent_dim">#1A4FC3F7</color>
+    <color name="aionpu_danger">#EF5350</color>
+    <color name="aionpu_success">#66BB6A</color>
+    <color name="aionpu_text_primary">#F2F2F7</color>
+    <color name="aionpu_text_secondary">#9E9EA8</color>
+</resources>

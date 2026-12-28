@@ -1,56 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/aionpu_bg"
     android:fitsSystemWindows="true"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:orientation="vertical">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnPickModel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Pick .onnx Model" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnBenchmark"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:enabled="false"
-        android:text="Run NPU Benchmark (10x)" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnClassifyImage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:enabled="false"
-        android:text="Pick &amp; Classify Image" />
-
-    <ImageView
-        android:id="@+id/ivPreview"
-        android:layout_width="180dp"
-        android:layout_height="180dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
-        android:contentDescription="Model input preview"
-        android:scaleType="centerCrop"
-        android:visibility="gone" />
-
-    <ScrollView
-        android:id="@+id/scrollView"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
         android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/tvLog"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="monospace"
-            android:textSize="13sp" />
-    </ScrollView>
+        <include
+            android:id="@+id/panelGenerate"
+            layout="@layout/panel_generate"
+            android:visibility="visible" />
+
+        <include
+            android:id="@+id/panelClassify"
+            layout="@layout/panel_classify"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/panelBenchmark"
+            layout="@layout/panel_benchmark"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/panelSettings"
+            layout="@layout/panel_settings"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/aionpu_stroke" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/aionpu_bg"
+        app:itemIconTint="@color/aionpu_accent"
+        app:itemTextColor="@color/aionpu_text_primary"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/bottom_nav_menu" />
 
 </LinearLayout>

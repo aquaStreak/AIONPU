@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/aionpu_bg"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="NPU Benchmark (QNN HTP v73)"
+        android:textColor="@color/aionpu_text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvBenchModelStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="No .onnx model loaded."
+        android:textColor="@color/aionpu_text_secondary"
+        android:textSize="13sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnBenchPickModel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Pick .onnx Model" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnBenchRun10x"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="Run NPU Benchmark (10x)" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnBenchClearCache"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Clear Compiled QNN Context Cache" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:background="@color/aionpu_surface"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/tvBenchLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="Load an .onnx model to benchmark QNN HTP v73 burst latency."
+            android:textColor="@color/aionpu_text_primary"
+            android:textSize="13sp" />
+    </ScrollView>
+</LinearLayout>

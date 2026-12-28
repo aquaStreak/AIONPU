@@ -1,0 +1,605 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/aionpu_bg"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Settings &amp; Guide"
+        android:textColor="@color/aionpu_text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/toggleSettingsTab"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabControls"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Controls" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTabGuide"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Explanation Guide" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <!-- Controls Sub-Tab -->
+    <ScrollView
+        android:id="@+id/scrollControls"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Model Paths -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/aionpu_surface"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="@color/aionpu_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Model Files (Direct Disk Paths)"
+                        android:textColor="@color/aionpu_accent"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Diffusion Model (.gguf)"
+                        android:textColor="@color/aionpu_text_secondary"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/etDiffPath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/aionpu_surface_alt"
+                        android:padding="8dp"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBrowseDiff"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Browse Diffusion"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Text Encoder / LLM (.gguf)"
+                        android:textColor="@color/aionpu_text_secondary"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/etLlmPath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/aionpu_surface_alt"
+                        android:padding="8dp"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBrowseLlm"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Browse .gguf"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="VAE (.safetensors)"
+                        android:textColor="@color/aionpu_text_secondary"
+                        android:textSize="12sp" />
+
+                    <EditText
+                        android:id="@+id/etVaePath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/aionpu_surface_alt"
+                        android:padding="8dp"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBrowseVae"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Browse VAE"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAutoFillZImage"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Auto-fill /sdcard/AIONPU/models/z-image-turbo" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Sampling & VAE Tuning -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@color/aionpu_surface"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="@color/aionpu_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Sampling &amp; VAE Details"
+                            android:textColor="@color/aionpu_accent"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpSampling"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain sampling"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Sampler"
+                        android:textColor="@color/aionpu_text_secondary"
+                        android:textSize="12sp" />
+
+                    <Spinner
+                        android:id="@+id/spSampler"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@color/aionpu_surface_alt" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Scheduler"
+                        android:textColor="@color/aionpu_text_secondary"
+                        android:textSize="12sp" />
+
+                    <Spinner
+                        android:id="@+id/spScheduler"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:background="@color/aionpu_surface_alt" />
+
+                    <TextView
+                        android:id="@+id/tvTileSizeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="VAE Tile Size (when tiled): 256px"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/sbTileSize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="3" />
+
+                    <TextView
+                        android:id="@+id/tvPreviewIntLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Live Step Preview Interval: Off (0)"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/sbPreviewInt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="4" />
+                </LinearLayout>
+    
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- NPU & HMX Routing -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@color/aionpu_surface"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="@color/aionpu_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Hexagon NPU &amp; HMX (Reload Needed)"
+                            android:textColor="@color/aionpu_accent"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpHmx"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain HMX"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swHmxI8Only"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="INT8-Only HMX (v73 required · app restart)"
+                        android:textColor="@color/aionpu_text_primary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Per-Module Backend Routing"
+                            android:textColor="@color/aionpu_text_secondary"
+                            android:textSize="12sp" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpBackend"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain backend routing"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Diffusion"
+                                android:textColor="@color/aionpu_text_secondary"
+                                android:textSize="11sp" />
+
+                            <Spinner
+                                android:id="@+id/spBackendDiff"
+                                android:layout_width="match_parent"
+                                android:layout_height="38dp"
+                                android:background="@color/aionpu_surface_alt" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="6dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="VAE"
+                                android:textColor="@color/aionpu_text_secondary"
+                                android:textSize="11sp" />
+
+                            <Spinner
+                                android:id="@+id/spBackendVae"
+                                android:layout_width="match_parent"
+                                android:layout_height="38dp"
+                                android:background="@color/aionpu_surface_alt" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Text Enc"
+                                android:textColor="@color/aionpu_text_secondary"
+                                android:textSize="11sp" />
+
+                            <Spinner
+                                android:id="@+id/spBackendTe"
+                                android:layout_width="match_parent"
+                                android:layout_height="38dp"
+                                android:background="@color/aionpu_surface_alt" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/swDiffFlashAttn"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Diffusion Flash Attention"
+                            android:textColor="@color/aionpu_text_primary" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpFa"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain Flash Attention"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swVaeConvDirect"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="VAE Direct Conv2D"
+                        android:textColor="@color/aionpu_text_primary" />
+
+                    <TextView
+                        android:id="@+id/tvThreadsLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="CPU Threads: 4"
+                        android:textColor="@color/aionpu_text_primary"
+                        android:textSize="13sp" />
+
+                    <SeekBar
+                        android:id="@+id/sbThreads"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:max="7" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Memory & Storage -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@color/aionpu_surface"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="@color/aionpu_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Memory &amp; Weight Streaming"
+                            android:textColor="@color/aionpu_accent"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpMemory"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain memory streaming"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swStreamDiff"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Stream Diffusion weights from Disk"
+                        android:textColor="@color/aionpu_text_primary" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swStreamTe"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Stream Text Encoder from Disk"
+                        android:textColor="@color/aionpu_text_primary" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swEnableMmap"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Enable mmap for weight files"
+                        android:textColor="@color/aionpu_text_primary" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Maintenance & Reset -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/aionpu_surface"
+                app:cardCornerRadius="12dp"
+                app:strokeColor="@color/aionpu_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Maintenance &amp; Reset"
+                            android:textColor="@color/aionpu_accent"
+                            android:textStyle="bold" />
+
+                        <ImageButton
+                            android:id="@+id/btnHelpMaint"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Explain maintenance"
+                            android:src="@drawable/ic_help_outline" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnApplyReloadEngine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Save &amp; Reload Engine Context" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnScanClearInvalid"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Scan &amp; Clear Invalid Items" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResetDefaults"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Reset All to Default Settings"
+                        android:textColor="@color/aionpu_danger"
+                        app:strokeColor="@color/aionpu_danger" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Guide Sub-Tab -->
+    <ScrollView
+        android:id="@+id/scrollGuide"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/containerGuideCards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="16dp" />
+    </ScrollView>
+</LinearLayout>
