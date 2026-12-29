@@ -36,6 +36,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
@@ -159,6 +160,16 @@ class MainActivity : AppCompatActivity() {
 
     private val pickClassifyImgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) classifyImage(uri)
+    }
+
+    private var pendingLoraKitCallback: ((List<Uri>) -> Unit)? = null
+
+    private val pickLoraKitImagesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        val cb = pendingLoraKitCallback
+        pendingLoraKitCallback = null
+        if (uris.isNotEmpty()) cb?.invoke(uris)
     }
 
     private val pickInitImgLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -315,79 +326,301 @@ private fun setupModelBrowseButtons() {
     }
 }
 
-private fun setupLoraPickerButton() {
-    val container = findViewById<LinearLayout?>(R.id.containerLoraRows) ?: return
-    val emptyHint = findViewById<TextView?>(R.id.tvLoraEmptyHint) ?: return
-    rebuildLoraRows(container, emptyHint)
-    findViewById<MaterialButton?>(R.id.btnAddLora)?.setOnClickListener {
-        LocalFilePicker.show(this, "Pick LoRA", "/sdcard/AIONPU/loras", setOf(".safetensors")) { f ->
-            val next = settings.loras + LoraEntry(path = f.absolutePath, strength = 0.75f, enabled = true)
-            updateSettings(settings.copy(loras = next))
-            rebuildLoraRows(container, emptyHint)
+    private fun setupLoraPickerButton() {
+        val container = findViewById<LinearLayout?>(R.id.containerLoraRows) ?: return
+        val emptyHint = findViewById<TextView?>(R.id.tvLoraEmptyHint) ?: return
+        val swTriggers = findViewById<SwitchMaterial?>(R.id.swAutoLoraTriggers)
+
+        swTriggers?.isChecked = settings.autoAppendLoraTriggers
+        swTriggers?.setOnCheckedChangeListener { _, checked ->
+            updateSettings(settings.copy(autoAppendLoraTriggers = checked))
+        }
+
+        rebuildLoraRows(container, emptyHint)
+
+        findViewById<MaterialButton?>(R.id.btnAddLora)?.setOnClickListener {
+            LocalFilePicker.show(this, "Pick LoRA", LoraKitBuilder.LORA_DIR, setOf(".safetensors")) { f ->
+                addLoraUnique(f, container, emptyHint, "")
+            }
+        }
+        findViewById<MaterialButton?>(R.id.btnImportLora)?.setOnClickListener {
+            LocalFilePicker.show(this, "Import .safetensors", "/sdcard/Download", setOf(".safetensors")) { src ->
+                showToastBar("Importing ${src.name}...")
+                Thread {
+                    val res = LoraKitBuilder.importLoraFile(src)
+                    runOnUiThread {
+                        res.onSuccess { dest ->
+                            addLoraUnique(dest, container, emptyHint, "")
+                            showToastBar("Imported ${dest.name}")
+                        }.onFailure { err -> showToastBar("Import failed: ${err.message}") }
+                    }
+                }.start()
+            }
+        }
+        findViewById<MaterialButton?>(R.id.btnLoraPresets)?.setOnClickListener {
+            showLoraPresetsDialog(container, emptyHint)
+        }
+        findViewById<MaterialButton?>(R.id.btnLoraKit)?.setOnClickListener {
+            pendingLoraKitCallback = { uris -> showLoraKitDialog(uris) }
+            pickLoraKitImagesLauncher.launch(arrayOf("image/*"))
         }
     }
-}
 
-private fun rebuildLoraRows(container: LinearLayout, emptyHint: TextView) {
-    container.removeAllViews()
-    emptyHint.visibility = if (settings.loras.isEmpty()) View.VISIBLE else View.GONE
-    val dp = resources.displayMetrics.density
+    private fun showToastBar(msg: String) {
+        Snackbar.make(findViewById(android.R.id.content), msg, Snackbar.LENGTH_SHORT).show()
+    }
 
-    settings.loras.forEachIndexed { idx, entry ->
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ContextCompat.getColor(context, R.color.aionpu_surface_alt))
-            val p = (8 * dp).roundToInt()
-            setPadding(p, p, p, p)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (6 * dp).roundToInt() }
+    private fun updateLoraSummary() {
+        findViewById<TextView?>(R.id.tvLoraSummary)?.text = settings.loraSummaryText()
+    }
+
+    private fun addLoraUnique(file: File, container: LinearLayout, emptyHint: TextView, trigger: String) {
+        val canon = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+        val exists = settings.loras.any {
+            runCatching { File(it.path).canonicalPath }.getOrDefault(it.path) == canon
         }
+        if (exists) {
+            showToastBar("Already added: ${file.name}")
+            return
+        }
+        val next = settings.loras + LoraEntry(file.absolutePath, 0.75f, true, trigger)
+        updateSettings(settings.copy(loras = next))
+        rebuildLoraRows(container, emptyHint)
+    }
 
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val cb = SwitchMaterial(this).apply {
-            text = "${entry.fileName()} (${String.format("%.2f", entry.strength)})"
-            isChecked = entry.enabled
-            setTextColor(ContextCompat.getColor(context, R.color.aionpu_text_primary))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnCheckedChangeListener { _, checked ->
+    private fun rebuildLoraRows(container: LinearLayout, emptyHint: TextView) {
+        container.removeAllViews()
+        emptyHint.visibility = if (settings.loras.isEmpty()) View.VISIBLE else View.GONE
+        updateLoraSummary()
+        val dp = resources.displayMetrics.density
+
+        settings.loras.forEachIndexed { idx, entry ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(ContextCompat.getColor(context, R.color.aionpu_surface_alt))
+                val pad = (8 * dp).roundToInt()
+                setPadding(pad, pad, pad, pad)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (6 * dp).roundToInt() }
+            }
+
+            val missingTag = if (File(entry.path).exists()) "" else " [missing]"
+            val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val cb = SwitchMaterial(this).apply {
+                text = "${entry.fileName()} (${String.format(Locale.US, "%.2f", entry.strength)})$missingTag"
+                isChecked = entry.enabled
+                setTextColor(ContextCompat.getColor(context, R.color.aionpu_text_primary))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setOnCheckedChangeListener { _, checked ->
+                    val next = settings.loras.toMutableList()
+                    if (idx < next.size) {
+                        next[idx] = next[idx].copy(enabled = checked)
+                        updateSettings(settings.copy(loras = next))
+                        updateLoraSummary()
+                    }
+                }
+            }
+            val btnRm = MaterialButton(this, null, android.R.attr.borderlessButtonStyle).apply {
+                text = "×"
+                setTextColor(ContextCompat.getColor(context, R.color.aionpu_danger))
+                setOnClickListener {
+                    val next = settings.loras.toMutableList()
+                    if (idx < next.size) {
+                        next.removeAt(idx)
+                        updateSettings(settings.copy(loras = next))
+                        rebuildLoraRows(container, emptyHint)
+                    }
+                }
+            }
+            top.addView(cb)
+            top.addView(btnRm)
+
+            val sb = SeekBar(this).apply {
+                max = 150
+                progress = (entry.strength * 100f).roundToInt().coerceIn(0, 150)
+            }
+            onSeekChanged(sb) { pr ->
+                val w = pr / 100f
+                cb.text = "${entry.fileName()} (${String.format(Locale.US, "%.2f", w)})$missingTag"
                 val next = settings.loras.toMutableList()
-                next[idx] = next[idx].copy(enabled = checked)
-                updateSettings(settings.copy(loras = next))
+                if (idx < next.size) {
+                    next[idx] = next[idx].copy(strength = w)
+                    updateSettings(settings.copy(loras = next))
+                    updateLoraSummary()
+                }
             }
-        }
-        val btnRm = MaterialButton(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = "×"
-            setTextColor(ContextCompat.getColor(context, R.color.aionpu_danger))
-            setOnClickListener {
-                val next = settings.loras.toMutableList().also { it.removeAt(idx) }
-                updateSettings(settings.copy(loras = next))
-                rebuildLoraRows(container, emptyHint)
+
+            val trigTv = TextView(this).apply {
+                text = if (entry.triggerWord.isBlank()) "Trigger: none · Tap to set"
+                else "Trigger: ${entry.triggerWord} · Tap to edit"
+                setTextColor(ContextCompat.getColor(context, R.color.aionpu_text_secondary))
+                textSize = 11f
+                setPadding(0, (4 * dp).roundToInt(), 0, 0)
+                setOnClickListener { showEditLoraTriggerDialog(idx, container, emptyHint) }
             }
-        }
-        top.addView(cb)
-        top.addView(btnRm)
 
-        val sb = SeekBar(this).apply {
-            max = 150
-            progress = (entry.strength * 100f).roundToInt().coerceIn(0, 150)
+            row.addView(top)
+            row.addView(sb)
+            row.addView(trigTv)
+            container.addView(row)
         }
-        onSeekChanged(sb) { p ->
-            val w = p / 100f
-            cb.text = "${entry.fileName()} (${String.format("%.2f", w)})"
-            val next = settings.loras.toMutableList()
-            next[idx] = next[idx].copy(strength = w)
-            updateSettings(settings.copy(loras = next))
-        }
-
-        row.addView(top)
-        row.addView(sb)
-        container.addView(row)
     }
-}
 
-    
+    private fun wrapDialogPad(v: View): LinearLayout {
+        val pad = (16 * resources.displayMetrics.density).roundToInt()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+            addView(v)
+        }
+    }
+
+    private fun showEditLoraTriggerDialog(idx: Int, container: LinearLayout, emptyHint: TextView) {
+        val entry = settings.loras.getOrNull(idx) ?: return
+        val input = EditText(this).apply {
+            hint = "e.g. mngink style"
+            setText(entry.triggerWord)
+            setSingleLine(true)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Trigger word · ${entry.fileName()}")
+            .setView(wrapDialogPad(input))
+            .setPositiveButton("Save") { _, _ ->
+                val next = settings.loras.toMutableList()
+                if (idx < next.size) {
+                    next[idx] = next[idx].copy(triggerWord = input.text.toString().trim())
+                    updateSettings(settings.copy(loras = next))
+                    rebuildLoraRows(container, emptyHint)
+                }
+            }
+            .setNeutralButton("Clear") { _, _ ->
+                val next = settings.loras.toMutableList()
+                if (idx < next.size) {
+                    next[idx] = next[idx].copy(triggerWord = "")
+                    updateSettings(settings.copy(loras = next))
+                    rebuildLoraRows(container, emptyHint)
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showLoraPresetsDialog(container: LinearLayout, emptyHint: TextView) {
+        val store = SettingsStore(this)
+        val presets = store.loadLoraPresets().toMutableList()
+        val labels = mutableListOf("+ Save current stack as preset")
+        presets.forEach { pr ->
+            labels += "${pr.name} (${pr.entries.size} LoRA · ${pr.entries.count { it.enabled }} on)"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("LoRA Stack Presets")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    if (settings.loras.isEmpty()) {
+                        showToastBar("Add at least one LoRA first.")
+                        return@setItems
+                    }
+                    val input = EditText(this).apply {
+                        hint = "Preset name (e.g. Manga Ink)"
+                        setSingleLine(true)
+                    }
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Save LoRA Preset")
+                        .setView(wrapDialogPad(input))
+                        .setPositiveButton("Save") { _, _ ->
+                            val name = input.text.toString().trim()
+                            if (name.isEmpty()) return@setPositiveButton
+                            presets.removeAll { it.name.equals(name, ignoreCase = true) }
+                            presets.add(0, LoraPreset(name, settings.loras.map { it.copy() }))
+                            store.saveLoraPresets(presets)
+                            showToastBar("Saved preset: $name")
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                } else {
+                    val chosen = presets.getOrNull(which - 1) ?: return@setItems
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(chosen.name)
+                        .setItems(arrayOf("Load stack", "Delete preset")) { _, act ->
+                            if (act == 0) {
+                                updateSettings(settings.copy(loras = chosen.entries.map { it.copy() }))
+                                rebuildLoraRows(container, emptyHint)
+                                showToastBar("Loaded preset: ${chosen.name}")
+                            } else {
+                                presets.removeAt(which - 1)
+                                store.saveLoraPresets(presets)
+                                showToastBar("Deleted preset: ${chosen.name}")
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showLoraKitDialog(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val pad = (16 * resources.displayMetrics.density).roundToInt()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val info = TextView(this).apply {
+            text = "Crops ${uris.size} panel(s) + writes .txt captions into /sdcard/AIONPU/lora_kits/ for PC/Colab/Kaggle training."
+            setTextColor(ContextCompat.getColor(context, R.color.aionpu_text_secondary))
+            textSize = 12f
+        }
+        val etName = EditText(this).apply { hint = "Kit name (e.g. manga_ink_v1)"; setSingleLine(true) }
+        val etTrig = EditText(this).apply { hint = "Trigger word (e.g. mngink style)"; setSingleLine(true) }
+        val etCap = EditText(this).apply { hint = "Base caption (optional, e.g. monochrome ink)" }
+        val buckets = listOf(512 to 512, 512 to 768, 768 to 512, 768 to 768)
+        val spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, buckets.map { "${it.first}x${it.second}" })
+            val i = buckets.indexOfFirst { it.first == settings.width && it.second == settings.height }
+            setSelection(if (i >= 0) i else 1)
+        }
+        box.addView(info); box.addView(etName); box.addView(etTrig); box.addView(etCap); box.addView(spinner)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Build My LoRA Kit (${uris.size} panels)")
+            .setView(box)
+            .setPositiveButton("Build ZIP") { _, _ ->
+                val (tw, th) = buckets[spinner.selectedItemPosition.coerceIn(0, buckets.lastIndex)]
+                val name = etName.text.toString()
+                val trig = etTrig.text.toString()
+                val cap = etCap.text.toString()
+                tvGenStatus.text = "Building LoRA kit (0/${uris.size})..."
+                Thread {
+                    val res = LoraKitBuilder.buildDatasetZip(this, uris, name, trig, cap, tw, th) { done, total ->
+                        runOnUiThread { tvGenStatus.text = "Building LoRA kit ($done/$total)..." }
+                    }
+                    runOnUiThread {
+                        res.onSuccess { out ->
+                            tvGenStatus.text = "LoRA kit ready: ${out.zipFile.name} (${out.imageCount} imgs)"
+                            MaterialAlertDialogBuilder(this)
+                                .setTitle("LoRA Kit Exported")
+                                .setMessage(
+                                    "Saved: ${out.zipFile.absolutePath}\n" +
+                                    "Panels: ${out.imageCount} (${out.targetWidth}x${out.targetHeight}), skipped: ${out.skippedCount}\n\n" +
+                                    "Train on a PC or cloud GPU matching Z-Image Turbo, then bring the .safetensors back via Import."
+                                )
+                                .setPositiveButton("OK", null)
+                                .show()
+                        }.onFailure { err ->
+                            tvGenStatus.text = "LoRA kit failed: ${err.message}"
+                            showToastBar("Kit error: ${err.message}")
+                        }
+                    }
+                }.start()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun setupNavigation() {
         bottomNav.setOnItemSelectedListener { item ->
             panelGenerate.visibility = if (item.itemId == R.id.nav_generate) View.VISIBLE else View.GONE
@@ -912,7 +1145,11 @@ private fun rebuildLoraRows(container: LinearLayout, emptyHint: TextView) {
                     }
                 }
 
-                val result = ditManager.generate(snapSettings, prompt, neg, initCopy, listener)
+                val finalPrompt = LoraKitBuilder.appendTriggers(prompt, snapSettings.loras, snapSettings.autoAppendLoraTriggers)
+                if (finalPrompt != prompt) {
+                    runOnUiThread { appendGenLog("LoRA trigger prompt: $finalPrompt") }
+                }
+                val result = ditManager.generate(snapSettings, finalPrompt, neg, initCopy, listener)
                 val elapsed = (System.currentTimeMillis() - t0) / 1000.0
                 val bmp = result.toBitmap()
 

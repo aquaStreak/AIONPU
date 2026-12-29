@@ -511,13 +511,16 @@
                     android:text="LoRAs"
                     android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddLora"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="+ Add LoRA" />
+                <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:scrollbars="none">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnAddLora" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+ Add LoRA" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnImportLora" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Import" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLoraPresets" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Presets" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnLoraKit" style="?attr/materialButtonOutlinedStyle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="+ My LoRA Kit" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+                <TextView android:id="@+id/tvLoraSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="No LoRAs queued · Baseline speed" android:textColor="@color/aionpu_accent" android:textSize="11sp" />
+                <com.google.android.material.switchmaterial.SwitchMaterial android:id="@+id/swAutoLoraTriggers" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:checked="true" android:text="Auto-append LoRA trigger words" android:textColor="@color/aionpu_text_primary" android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/tvLoraEmptyHint"

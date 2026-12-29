@@ -1,7 +1,10 @@
 package com.example.myempty.aionpu
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class DitModelProfile(
@@ -96,10 +99,13 @@ enum class PromptMode(val label: String) {
 data class LoraEntry(
     val path: String,
     val strength: Float = 1.0f,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val triggerWord: String = ""
 ) {
     fun fileName(): String = File(path).name
 }
+
+data class LoraPreset(val name: String, val entries: List<LoraEntry>)
 
 data class EngineSettings(
     val modelProfile: DitModelProfile = DitModelProfile.Z_IMAGE_TURBO,
@@ -131,8 +137,21 @@ data class EngineSettings(
     val hmxI8Only: Boolean = true,
     val cpuThreads: Int = 4,
     val loraApplyMode: Int = 0,
-    val loras: List<LoraEntry> = emptyList()
+    val loras: List<LoraEntry> = emptyList(),
+    val autoAppendLoraTriggers: Boolean = true
 ) {
+    fun activeLoras(): List<LoraEntry> = loras.filter { it.enabled && File(it.path).exists() }
+    fun loraSummaryText(): String {
+        if (loras.isEmpty()) return "No LoRAs queued · Baseline speed"
+        val en = loras.filter { it.enabled }
+        val miss = en.count { !File(it.path).exists() }
+        if (en.isEmpty()) return "${loras.size} saved · 0 active · Baseline speed"
+        val w = en.sumOf { it.strength.toDouble() }.toFloat()
+        val wn = if (w > 1.35f) " · High weight" else ""
+        val mn = if (miss > 0) " · $miss missing" else ""
+        val th = if (en.size == 1) "~3.5x slower on HTP0" else "Expect slower HTP0 runs"
+        return "${en.size} active · Σ ${String.format(Locale.US, "%.2f", w)}$wn$mn · $th"
+    }
     fun buildBackendSpec(): String = "diffusion=$diffusionBackend,te=$teBackend,vae=$vaeBackend"
 
     fun buildParamsBackendSpec(): String {
@@ -294,7 +313,8 @@ class SettingsStore(private val context: Context) {
             hmxI8Only = prefs.getBoolean("hmxI8Only", def.hmxI8Only),
             cpuThreads = prefs.getInt("cpuThreads", def.cpuThreads),
             loraApplyMode = prefs.getInt("loraApplyMode", def.loraApplyMode),
-            loras = decodeLoras(prefs.getString("loras_v1", "") ?: "")
+            loras = decodeLoras(prefs.getString("loras_v1", "") ?: ""),
+            autoAppendLoraTriggers = prefs.getBoolean("autoAppendLoraTriggers", def.autoAppendLoraTriggers)
         )
     }
 
@@ -330,6 +350,7 @@ class SettingsStore(private val context: Context) {
             .putInt("cpuThreads", s.cpuThreads)
             .putInt("loraApplyMode", s.loraApplyMode)
             .putString("loras_v1", encodeLoras(s.loras))
+            .putBoolean("autoAppendLoraTriggers", s.autoAppendLoraTriggers)
             .apply()
     }
 
@@ -422,15 +443,59 @@ class SettingsStore(private val context: Context) {
         return fixed to "Cleaned $fixedCount invalid item(s) (freed %.1f MB)".format(mb)
     }
 
+    fun loadLoraPresets(): List<LoraPreset> {
+        val raw = prefs.getString("lora_presets_v1", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            val out = mutableListOf<LoraPreset>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val n = o.optString("name").trim()
+                if (n.isEmpty()) continue
+                val ea = o.optJSONArray("entries") ?: JSONArray()
+                val es = mutableListOf<LoraEntry>()
+                for (j in 0 until ea.length()) {
+                    val eo = ea.getJSONObject(j)
+                    val path = eo.optString("path")
+                    if (path.isNotBlank()) es += LoraEntry(
+                        path, eo.optDouble("strength", 0.75).toFloat(),
+                        eo.optBoolean("enabled", true), eo.optString("triggerWord", "")
+                    )
+                }
+                out += LoraPreset(n, es)
+            }
+            out
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveLoraPresets(presets: List<LoraPreset>) {
+        val arr = JSONArray()
+        presets.forEach { pr ->
+            val ea = JSONArray()
+            pr.entries.forEach { e ->
+                ea.put(JSONObject().put("path", e.path).put("strength", e.strength.toDouble())
+                    .put("enabled", e.enabled).put("triggerWord", sanitizeField(e.triggerWord)))
+            }
+            arr.put(JSONObject().put("name", pr.name.trim()).put("entries", ea))
+        }
+        prefs.edit().putString("lora_presets_v1", arr.toString()).apply()
+    }
+
+    private fun sanitizeField(v: String): String =
+        v.replace("\n", " ").replace("\r", " ").replace("|", " ").trim()
+
     private fun encodeLoras(list: List<LoraEntry>): String =
-        list.joinToString("\n") { "${if (it.enabled) 1 else 0}|${it.strength}|${it.path}" }
+        list.joinToString("\n") { "${if (it.enabled) 1 else 0}|${it.strength}|${sanitizeField(it.triggerWord)}|${it.path}" }
 
     private fun decodeLoras(raw: String): List<LoraEntry> =
         raw.lines().mapNotNull { line ->
-            val parts = line.split("|", limit = 3)
-            if (parts.size == 3 && parts[2].isNotBlank()) {
-                LoraEntry(parts[2], parts[1].toFloatOrNull() ?: 1.0f, parts[0] == "1")
-            } else null
+            val q = line.split("|", limit = 4)
+            when {
+                q.size == 4 && q[3].isNotBlank() -> LoraEntry(q[3], q[1].toFloatOrNull() ?: 1.0f, q[0] == "1", q[2].trim())
+                q.size == 3 && q[2].isNotBlank() -> LoraEntry(q[2], q[1].toFloatOrNull() ?: 1.0f, q[0] == "1", "")
+                else -> null
+            }
         }
 
     private fun isFileValid(path: String, minBytes: Long): Boolean {
